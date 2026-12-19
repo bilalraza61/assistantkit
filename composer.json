@@ -13,7 +13,7 @@
         "php",
         "framework-agnostic"
     ],
-    "homepage": "https://github.com/bilaldev61/assistantkit",
+    "homepage": "https://github.com/bilalraza61/assistantkit",
     "authors": [
         {
             "name": "Bilal Raza",
@@ -21,16 +21,19 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/bilaldev61/assistantkit/issues",
-        "source": "https://github.com/bilaldev61/assistantkit"
+        "issues": "https://github.com/bilalraza61/assistantkit/issues",
+        "source": "https://github.com/bilalraza61/assistantkit"
     },
     "require": {
         "php": "^8.2"
     },
     "require-dev": {
-        "phpunit/phpunit": "^11.0"
+        "phpunit/phpunit": "^11.0",
+        "anthropic-ai/sdk": "^1.23",
+        "guzzlehttp/guzzle": "^7"
     },
     "suggest": {
+        "anthropic-ai/sdk": "For AssistantKit\\Anthropic\\ClaudeModel, the Claude model layer (install with guzzlehttp/guzzle).",
         "laravel/framework": "For the Blade widget, Eloquent storage and the HTTP endpoint described in INTEGRATION.md."
     },
     "autoload": {

@@ -85,18 +85,37 @@ final class ContactCapture
         return null;
     }
 
-    /** The last thing the visitor asked before handing over the email. */
+    /**
+     * The question the team has to answer: the latest one the assistant left
+     * open (a deferral, a fallback, an empty search), since that is what the
+     * email was asked for. Without one, the last thing the visitor asked.
+     */
     private function question(Conversation $conversation): ?string
     {
-        foreach (array_reverse($conversation->messages) as $message) {
-            $content = trim((string) $message['content']);
+        $messages = $conversation->messages;
+        $last = null;
 
-            if ($message['role'] === 'user' && $content !== '' && ! str_contains($content, '@')) {
+        for ($i = count($messages) - 1; $i >= 0; $i--) {
+            $content = trim((string) $messages[$i]['content']);
+
+            if ($messages[$i]['role'] !== 'user' || $content === '' || str_contains($content, '@')) {
+                continue;
+            }
+
+            $last ??= $content;
+
+            if (self::leftOpen($messages[$i + 1]['answered_by'] ?? null)) {
                 return $content;
             }
         }
 
-        return null;
+        return $last;
+    }
+
+    private static function leftOpen(?string $kind): bool
+    {
+        return $kind !== null
+            && ($kind === 'fallback' || $kind === 'rule:search_none' || str_starts_with($kind, 'rule:deferral_'));
     }
 
     private function thanks(?string $name, string $email): string

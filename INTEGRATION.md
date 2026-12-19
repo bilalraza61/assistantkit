@@ -46,6 +46,9 @@ capture(array $lead): string;   // return your lead id; the Kit stores it on the
 
 ### `LanguageModel` — "here is my model, or none"
 
+For Claude this port ships: `new AssistantKit\Anthropic\ClaudeModel($apiKey)`, after
+`composer require anthropic-ai/sdk guzzlehttp/guzzle`. For any other provider, implement it:
+
 ```php
 isAvailable(): bool;
 converse(string $system, array $messages, array $tools, callable $runTool): string;
@@ -192,7 +195,7 @@ person. Everything visitor-visible is there or in the pack — never in the engi
       Start with `facts()` returning `[]` and promote a fact only when the value is safe to say.
 - [ ] Implement `ConversationStore` — or use the shipped `AssistantKit\Pdo\PdoStore` (`->migrate()`).
 - [ ] Implement `LeadSink` — or use `AssistantKit\Pdo\PdoLeads`, or a 15-line insert into your own table.
-- [ ] Implement `LanguageModel`, or pass `null` and ship rules-only first.
+- [ ] Pass `new ClaudeModel($key)`, implement `LanguageModel` for another provider, or pass `null` and ship rules-only first.
 - [ ] Put the real phone, email and hours in `config/assistant.php`.
 - [ ] Decide the tool menu: the four built-ins, or add `examples/tools/` templates.
 - [ ] Set `'visitor' => ['signed_in' => ...]` if any tool reads a person's own record.

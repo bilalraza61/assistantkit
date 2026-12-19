@@ -14,6 +14,7 @@
 require __DIR__ . '/../../bootstrap.php';
 require __DIR__ . '/FileStore.php';
 
+use AssistantKit\Anthropic\ClaudeModel;
 use AssistantKit\Assistant;
 use AssistantKit\Demo\FakeCatalogue;
 use AssistantKit\Pack\RulesPack;
@@ -36,13 +37,18 @@ if ($message === '') {
     return true;
 }
 
+// A model call costs money, so the demo caps what one message can send.
+$message = mb_substr($message, 0, 1000);
+
 $assistant = new Assistant(
     new FakeCatalogue(),
     new FileStore($chat),
     new FileLeadSink($chat),
     RulesPack::load(__DIR__ . '/../../packs/property.php'),
     require __DIR__ . '/../../config/assistant.php',
-    null,   // no model: this demo shows the free rule layer, no key needed
+    // Rules only, unless the Anthropic SDK is installed and ANTHROPIC_API_KEY is set:
+    // then Claude answers what the rules cannot.
+    new ClaudeModel(),
 );
 
 $reply = $assistant->reply($chat, $message, $item);

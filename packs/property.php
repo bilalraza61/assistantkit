@@ -89,7 +89,7 @@ return [
         'price' => [
             'match' => '/\b(price|cost|how much|asking|rent|rate|aed)\b/i',
             'fact'  => 'price',
-            'defer' => 'whether there is room on the price',
+            'defer' => 'the exact price',
         ],
         'bedrooms' => [
             'match' => '/\b(how many (beds|bedrooms)|bedrooms?|layout)\b/i',

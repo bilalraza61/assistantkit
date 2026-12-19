@@ -37,7 +37,7 @@ person asking for emergency help is not an off-topic visitor.
 ## Try it in 60 seconds
 
 ```sh
-git clone https://github.com/bilaldev61/assistantkit.git
+git clone https://github.com/bilalraza61/assistantkit.git
 cd assistantkit/demo/widget
 php -S localhost:8099 server.php
 ```
@@ -61,7 +61,7 @@ php bin/demo.php                                    # scripted conversation, pri
 php bin/rules.php lint                              # is this pack sane?
 php bin/rules.php ask "how much is it?" --item=marina-2br
 php bin/rules.php cases                             # 30 expected answers, replayed
-php /path/to/any/vendor/bin/phpunit -c phpunit.xml  # the suite: 86 tests, no setup
+php /path/to/any/vendor/bin/phpunit -c phpunit.xml  # the suite: 107 tests, no setup (Claude adapter tests skip without the SDK)
 ```
 
 Starting a brand-new site with no rules yet? Draft them instead of facing a blank page:
@@ -91,14 +91,15 @@ not flag as answerable as a deferral, so it never invents a fact.
 | 1 | **Shelf** — your items | `Catalogue`: `search`, `find`, `facts` |
 | 2 | **Notepad** — the chat | `ConversationStore`: `load`, `save`, `recordQuestion`, `questions` |
 | 3 | **Inbox** — where leads land | `LeadSink`: `capture` |
-| 4 | **Phone line** — the model | `LanguageModel`, or `null` for rules-only |
+| 4 | **Phone line** — the model | `ClaudeModel` (ships), your own `LanguageModel`, or `null` for rules-only |
 | 5 | **Dictionary** — the words | `config/assistant.php` + `packs/<niche>.php` |
 
 The assistant is only as specific as #1 and #5. `facts()` must return `null` for anything
 unknown — never a guess, because a confident wrong price is the one bug that costs money.
 
-You write #4 and #5 by hand. #1 can be generated (`bin/kit-scaffold.php`), and #2 and #3
-ship ready-made (`AssistantKit\Pdo\PdoStore`, `PdoLeads`) if you would rather not.
+You write #5 by hand. #1 can be generated (`bin/kit-scaffold.php`), #2 and #3 ship
+ready-made (`AssistantKit\Pdo\PdoStore`, `PdoLeads`), and #4 ships for Claude
+(`AssistantKit\Anthropic\ClaudeModel`) if you would rather not write your own.
 
 **How to write #5:** [`RULES.md`](RULES.md) — the key-by-key pack guide, a 30-minute
 worksheet and the `kind` → fix table.
@@ -157,9 +158,33 @@ $assistant = new Assistant(
 
 ---
 
+## The model layer: Claude
+
+Optional, and only for what the rules cannot answer. Install the official SDK and pass a key:
+
+```sh
+composer require anthropic-ai/sdk guzzlehttp/guzzle
+```
+
+```php
+use AssistantKit\Anthropic\ClaudeModel;
+
+$model = new ClaudeModel(getenv('ANTHROPIC_API_KEY'));                               // Claude Opus 5.5
+$model = new ClaudeModel(getenv('ANTHROPIC_API_KEY'), model: 'claude-haiku-5-5');     // lowest cost
+```
+
+- No SDK or no key: `isAvailable()` is false and the site runs rules-only. Nothing breaks.
+- Claude calls the Kit's tools (`search_items`, `get_item`, ...) through the SDK's tool runner,
+  at most `maxIterations` (default 6) model calls per visitor message.
+- Effort defaults to `low`: short, quick chat answers. Raise it if replies fall short.
+- A refused request is retried on a fallback model by the API (`fallbacks: 'default'`); if it is
+  still refused, the visitor gets the normal fallback and a way to reach a person.
+- The key stays on your server. Rate-limit and cap message length before calling `reply()`.
+
 ## Wiring it in, briefly
 
 ```php
+use AssistantKit\Anthropic\ClaudeModel;
 use AssistantKit\Assistant;
 
 $assistant = Assistant::fromConfig(
@@ -167,7 +192,7 @@ $assistant = Assistant::fromConfig(
     catalogue: new ProductCatalogue(),
     store: new ChatStore($chat),
     leads: new LeadSink($chat),
-    model: new OpenRouterModel($key),   // or null
+    model: new ClaudeModel(getenv('ANTHROPIC_API_KEY')),   // or null for rules-only
 );
 
 $reply = $assistant->reply((string) $chat->id, $message, $itemSlug);
@@ -196,6 +221,7 @@ src/                 the engine — no framework, no dependencies
   Tools/               Tool, ToolRegistry, ToolBox (the four built-ins)
   Pack/ Prompt/ Value/ Support/
   Pdo/                 PdoStore, PdoLeads — the memory + leads ports, ready over any PDO
+  Anthropic/           ClaudeModel — the model port on Claude (optional SDK)
   Demo/                fakes: FakeCatalogue, MemoryStore, MemoryLeadSink, ScriptedModel
 packs/               property.php (real), bikes.php (generated), _template.php
 config/              brand, contacts, hours, limits, asks, which pack, tool narrowing

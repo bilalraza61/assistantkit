@@ -367,6 +367,73 @@ class AssistantTest extends TestCase
         $this->assertCount(1, $this->store->questions($this->store->load('chat-1')));
     }
 
+    public function test_the_same_question_after_opening_an_item_is_answered_not_called_a_repeat(): void
+    {
+        $assistant = $this->assistant();
+
+        $first = $assistant->reply('chat-1', 'how much is it?');
+        $reply = $assistant->reply('chat-1', 'how much is it?', 'marina-2br');
+
+        // Same words, new context: the price was never given, so "already
+        // answered" would be untrue. The rules now have the fact; use it.
+        $this->assertSame('rule:deferral_price', $first->kind);
+        $this->assertSame('rule:fact_price', $reply->kind);
+        $this->assertStringContainsString('2,100,000', $reply->text);
+    }
+
+    public function test_the_same_question_on_the_same_item_is_still_a_repeat(): void
+    {
+        $assistant = $this->assistant();
+
+        $assistant->reply('chat-1', 'how much is it?', 'marina-2br');
+        $reply = $assistant->reply('chat-1', 'how much is it?', 'marina-2br');
+
+        $this->assertSame('rule:repeat', $reply->kind);
+    }
+
+    public function test_a_repeat_keeps_the_agents_name_capitalised(): void
+    {
+        $assistant = $this->assistant();
+
+        $assistant->reply('chat-1', 'what is your phone number');
+        $reply = $assistant->reply('chat-1', 'what is your phone number');
+
+        $this->assertSame('rule:repeat', $reply->kind);
+        $this->assertStringContainsString('Nadia', $reply->text);
+        $this->assertStringNotContainsString('nadia', $reply->text);
+    }
+
+    public function test_a_price_question_with_no_item_is_not_answered_as_a_negotiation(): void
+    {
+        $reply = $this->assistant()->reply('chat-1', 'how much is it?');
+
+        $this->assertSame('rule:deferral_price', $reply->kind);
+        $this->assertStringNotContainsString('room on the price', $reply->text);
+    }
+
+    public function test_a_lead_carries_the_question_that_was_left_open(): void
+    {
+        $assistant = $this->assistant();
+
+        $assistant->reply('chat-1', 'is it negotiable?', 'marina-2br');
+        $assistant->reply('chat-1', 'how much is it?', 'marina-2br');
+        $assistant->reply('chat-1', 'I am Sara, sara@example.com', 'marina-2br');
+
+        // The price was answered; the negotiation was deferred to the team, so
+        // that is the question the lead has to carry.
+        $this->assertSame('is it negotiable?', $this->leads->leads[0]['message']);
+    }
+
+    public function test_a_lead_with_nothing_left_open_carries_the_last_question(): void
+    {
+        $assistant = $this->assistant();
+
+        $assistant->reply('chat-1', 'how much is it?', 'marina-2br');
+        $assistant->reply('chat-1', 'sara@example.com', 'marina-2br');
+
+        $this->assertSame('how much is it?', $this->leads->leads[0]['message']);
+    }
+
     public function test_a_lead_is_not_asked_for_details_again(): void
     {
         $model = new ScriptedModel('Downtown is quieter, Marina is busier.');

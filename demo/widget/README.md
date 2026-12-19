@@ -38,9 +38,18 @@ file next to it. Delete that directory to start clean.
 
 ## Adding a model
 
-`server.php` passes `null` for the model, so everything you see is the free rule layer.
-To let the model answer the leftovers, implement `LanguageModel::converse()` against your
-provider and pass it as the sixth argument. Nothing else changes.
+Out of the box everything you see is the free rule layer. To let Claude answer the
+leftovers, install the SDK from the repo root and start the server with a key:
+
+```
+composer require anthropic-ai/sdk guzzlehttp/guzzle
+cd demo/widget
+ANTHROPIC_API_KEY=sk-ant-... php -S localhost:8099 server.php
+```
+
+`server.php` passes `new ClaudeModel()`, which stays switched off until both are there.
+Replies the model wrote come back with `kind: "ai"`. Any other provider: implement
+`LanguageModel::converse()` and pass it instead.
 
 ## Rendering safely
 

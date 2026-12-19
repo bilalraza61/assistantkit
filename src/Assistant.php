@@ -101,14 +101,18 @@ final class Assistant
             return new Reply($this->ask('handoff'), 'limit');
         }
 
+        $quick = $this->quick->answer($conversation, $message, $facts);
+
         // Asking again means the answer missed, not that it was not heard.
-        // Saying the same thing twice costs a whole prompt and changes nothing.
-        if ($this->repeats($conversation, $message)) {
+        // Saying the same thing twice costs a whole prompt and changes nothing,
+        // unless the page changed under it: "how much is it?" asked on the home
+        // page, then again with a listing open, now has a real answer.
+        if ($this->repeats($conversation, $message) && ! $this->answersDifferently($conversation, $quick)) {
             return new Reply($this->repeated($conversation), 'rule:repeat');
         }
 
-        if ($reply = $this->quick->answer($conversation, $message, $facts)) {
-            return $reply;
+        if ($quick !== null) {
+            return $quick;
         }
 
         // The listing layer is stricter when a model is waiting behind it: a
@@ -200,14 +204,33 @@ final class Assistant
         return $word !== '' && $word === Text::fingerprint((string) $recent[0]['content']);
     }
 
+    /**
+     * A rule answer of a different kind from the one already given, so the same
+     * words are not a repeat: the context moved (an item was opened, a fact was
+     * filled in). Only the rule layer is consulted, which is free; a model reply
+     * is never re-bought for the same words.
+     */
+    private function answersDifferently(Conversation $conversation, ?Reply $quick): bool
+    {
+        if ($quick === null) {
+            return false;
+        }
+
+        // The last message is this one; the one before it is the earlier reply.
+        $previous = $conversation->messages[count($conversation->messages) - 2] ?? null;
+
+        return ($previous['answered_by'] ?? null) !== $quick->kind;
+    }
+
     /** The second identical message gets a different reply, not the same one again. */
     private function repeated(Conversation $conversation): string
     {
-        $text = 'I have already answered that just above.';
+        $text = 'I have already answered that just above. If that was not it,';
 
+        // The ask is used as written, so a name at its start keeps its capital.
         return $conversation->isLead()
-            ? $text . ' If that was not it, ' . $this->from('agent') . ' has your details and will come back to you on it.'
-            : $text . ' If that was not it, say it a different way, or ' . mb_strtolower($this->ask('details'));
+            ? $text . ' ' . $this->from('agent') . ' has your details and will come back to you on it.'
+            : $text . ' say it a different way. ' . $this->ask('details');
     }
 
     private function fallback(Conversation $conversation): string

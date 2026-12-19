@@ -18,7 +18,7 @@ Two are data you write by hand, three are small classes you plug in.
 | 1 | **Shelf** — where your items live | `Catalogue` (`search`, `find`, `facts`) | 40–80 lines |
 | 2 | **Notepad** — where a chat lives | `ConversationStore` (`load`, `save`, `recordQuestion`, `questions`) | 40–80 lines |
 | 3 | **Inbox** — where a lead lands | `LeadSink` (`capture`) | 15 lines |
-| 4 | **Phone line** — the optional model | `LanguageModel` (`isAvailable`, `converse`) or `null` | 40 lines or `null` |
+| 4 | **Phone line** — the optional model | `ClaudeModel`, your own `LanguageModel` (`isAvailable`, `converse`), or `null` | 0 lines for Claude, 40 for another provider |
 | 5 | **Dictionary** — the words | `config/assistant.php` + `packs/<niche>.php` | **this page** |
 
 The rules are #5 plus the sentences `facts()` returns inside #1. Everything else is plumbing.
